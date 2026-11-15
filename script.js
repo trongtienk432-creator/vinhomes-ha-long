@@ -339,12 +339,10 @@ reducedMotion.addEventListener('change', ({ matches }) => {
 // Suppress the mobile bar while the form is visible or being edited.
 const mobileBar = document.querySelector('.mobile-conversion');
 const floatingPrice = document.querySelector('.floating-price');
-const mobileContact = mobileBar?.querySelector('.mobile-contact');
 const inlineLeadForms = [form, priceRequestForm].filter(Boolean);
 const visibleLeadForms = new Set();
 const syncMobileBar = () => {
   const hidden = visibleLeadForms.size > 0 || inlineLeadForms.some(item => item.contains(document.activeElement));
-  if (hidden && mobileContact) mobileContact.open = false;
   mobileBar?.classList.toggle('is-suppressed', hidden);
   if (mobileBar) mobileBar.inert = hidden;
   floatingPrice?.classList.toggle('is-suppressed', hidden);
@@ -364,21 +362,6 @@ inlineLeadForms.forEach(item => {
   item.addEventListener('focusin', syncMobileBar);
   item.addEventListener('focusout', () => requestAnimationFrame(syncMobileBar));
 });
-if (mobileContact) {
-  document.addEventListener('click', event => {
-    if (!mobileContact.contains(event.target)) mobileContact.open = false;
-  });
-  mobileContact.addEventListener('keydown', event => {
-    if (event.key === 'Escape') {
-      mobileContact.open = false;
-      mobileContact.querySelector('summary').focus();
-    }
-  });
-  mobileContact.addEventListener('focusout', () => requestAnimationFrame(() => {
-    if (!mobileContact.contains(document.activeElement)) mobileContact.open = false;
-  }));
-  window.matchMedia('(max-width: 600px)').addEventListener('change', () => { mobileContact.open = false; });
-}
 
 // Pair each amenity label with its own visual; autoplay only while the gallery is visible.
 const amenityGallerySets = [

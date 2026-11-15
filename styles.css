@@ -1,5 +1,5 @@
-@font-face{font-family:Fahkwang;src:url('assets/font-fahkwang/Fahkwang-Medium.ttf') format('truetype');font-weight:500;font-display:swap}
-@font-face{font-family:Fahkwang;src:url('assets/font-fahkwang/Fahkwang-SemiBold.ttf') format('truetype');font-weight:600;font-display:swap}
+@font-face{font-family:Fahkwang;src:url('assets/font-fahkwang/Fahkwang-Medium.woff2') format('woff2');font-weight:500;font-display:swap}
+@font-face{font-family:Fahkwang;src:url('assets/font-fahkwang/Fahkwang-SemiBold.woff2') format('woff2');font-weight:600;font-display:swap}
 :root{--color-primary:#075f64;--color-secondary:#39b9be;--color-accent:#d6bc7b;--color-bg:#f5f0e4;--color-surface:#faf8f2;--color-text:#0a4144;--color-muted:#526d6c;--color-border:#c9d8d3;--font-heading:Fahkwang,sans-serif;--font-body:Arial,Helvetica,sans-serif;--container:1360px;--radius-sm:4px;--radius-md:8px}
 *{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:24px}body{margin:0;background:var(--color-bg);color:var(--color-text);font-family:var(--font-body);font-size:16px;line-height:1.65;-webkit-font-smoothing:antialiased}a{color:inherit;text-decoration:none}button,input,select{font:inherit}a,button,input,select{-webkit-tap-highlight-color:transparent}a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--color-secondary);outline-offset:4px}.wrap{width:calc(100% - 128px);max-width:var(--container);margin-inline:auto}h1,h2,h3{font-family:var(--font-heading);font-weight:500}h2{font-size:48px;line-height:1.18;letter-spacing:-.02em}p{margin-top:0}
 /* A clear sky, one central message, and an unobstructed panorama. */
@@ -1228,11 +1228,11 @@ form[aria-busy="true"] button[type=submit]{cursor:wait;opacity:.7}
 
 /* Paired project CTAs with a distinct Zalo contact action. */
 .section-cta-pair{display:flex;align-items:stretch;justify-content:flex-end;flex-wrap:wrap;gap:12px;flex-shrink:0;max-width:100%}
-.section-cta-pair .section-zalo-cta{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:12px 20px;border:1px solid #1681df;border-radius:4px;background:#fff;color:#0866b6;font-size:14px;font-weight:600;text-decoration:none;white-space:nowrap;transition:background 180ms,transform 180ms;animation:section-zalo-pulse 3.6s ease-out infinite}
+.section-cta-pair .section-zalo-cta{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:12px 20px;border:1px solid #c4ddf5;border-radius:14px;background:linear-gradient(135deg,#fff,#eef7ff);color:#0866b6;font-size:14px;font-weight:600;text-decoration:none;white-space:nowrap;box-shadow:0 4px 12px #0768b90a,inset 0 1px 0 #fff;transition:background 180ms,transform 180ms,box-shadow 180ms,border-color 180ms}
 .section-zalo-cta img{display:block;width:28px;height:28px;object-fit:contain;flex:none}
 @keyframes section-zalo-pulse{0%,55%,100%{box-shadow:0 0 0 0 #1681df00}65%{box-shadow:0 0 0 3px #1681df30}85%{box-shadow:0 0 0 8px #1681df00}}
 .section-zalo-cta:focus-visible{outline:2px solid #1681df;outline-offset:4px}
-@media(hover:hover){.section-cta-pair .section-zalo-cta:hover{background:#eaf5ff;transform:translateY(-2px)}}
+@media(hover:hover){.section-cta-pair .section-zalo-cta:hover{background:#eaf5ff;border-color:#70b5ee;box-shadow:0 8px 22px #0768b91a;transform:translateY(-2px)}}
 @media(max-width:1200px){.section-cta-pair{justify-content:flex-start;flex-shrink:1}}
 @media(max-width:600px){.section-cta-pair{width:100%;flex-direction:column;gap:12px}.section-cta-pair>a{width:100%;justify-content:center;text-align:center}.section-cta-pair .overview-cta{white-space:normal}}
 @media(prefers-reduced-motion:reduce){.section-cta-pair .section-zalo-cta{animation:none;transition:none;transform:none}}
@@ -1242,3 +1242,32 @@ form[aria-busy="true"] button[type=submit]{cursor:wait;opacity:.7}
 #tien-do .model-visit-cta{background:transparent;color:var(--sea-deep);border:1px solid var(--line);box-shadow:none;font-weight:500}
 #tien-do .model-visit-cta:hover{background:rgba(3,47,51,.04);border-color:var(--sea-deep)}
 #tien-do .model-visit-cta:focus-visible{outline:2px solid var(--sea-deep);outline-offset:4px}
+
+/* Floating Zalo contact card. */
+.floating-zalo{flex-direction:row;gap:12px;width:auto;height:auto;min-height:72px;padding:10px 16px 10px 10px;border:1px solid #d3e6f7;border-radius:20px;background:linear-gradient(135deg,#fff 20%,#edf7ff);color:#075b9d;box-shadow:0 12px 32px #032f3329,inset 0 1px 0 #fff;text-decoration:none}
+.floating-zalo .zalo-icon{display:grid;place-items:center;flex:none;width:48px;height:48px;border-radius:15px;background:#fff;box-shadow:0 3px 12px #0879e015}
+.zalo-icon img{display:block;width:40px;height:40px;object-fit:contain;border-radius:12px}
+.floating-zalo .zalo-copy{display:flex;flex-direction:column;align-items:flex-start;gap:5px}
+.zalo-copy strong{font-size:15px;font-weight:700;line-height:1.3;letter-spacing:-.01em}
+.floating-zalo .zalo-copy small{margin:0;font-size:11px;font-weight:400;line-height:1.3;color:#52738c}
+.floating-zalo .zalo-arrow{display:grid;place-items:center;margin-left:6px;width:28px;height:28px;border-radius:50%;background:#dcefff;color:#0879d6;font-size:19px;font-weight:400}
+@media(hover:hover){.floating-zalo:hover{transform:translateY(-3px);border-color:#82bdef;box-shadow:0 16px 36px #032f3333;text-decoration:none}}
+@media(max-width:600px){.mobile-conversion .mobile-contact-options a[href^="https://zalo.me/"]{align-items:center;margin:6px 0;padding:10px 12px;border:1px solid #c4ddf5;border-radius:12px;background:linear-gradient(135deg,#fff,#edf7ff);color:#0866b6;font-weight:600}}
+
+/* Compact mobile contact bar with three direct actions. */
+@media(max-width:600px){
+  body{padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))}
+  html{scroll-padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+  .mobile-conversion{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.5fr);gap:8px;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));background:#f8fbfa;border-top:1px solid #dce7e3;box-shadow:0 -4px 20px #032f3310}
+  .mobile-conversion>a,.mobile-conversion>a:last-child{display:flex;flex-direction:row;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:44px;padding:0 8px;border-radius:12px;box-shadow:none;font-size:12px;font-weight:600;line-height:1.2;white-space:nowrap}
+  .mobile-conversion>a>span{display:inline;line-height:1.2}
+  .mobile-conversion .mobile-zalo{background:#edf6ff;border:1px solid #d0e5f9;color:#0866b6}
+  .mobile-zalo img{display:block;width:24px;height:24px;object-fit:contain;border-radius:7px;flex:none}
+  .mobile-conversion .mobile-hotline{background:#edf4f1;border:1px solid #d6e4de;color:#075f64}
+  .mobile-conversion>a.mobile-price{background:linear-gradient(115deg,#f7e6b8,#dfc78e);border:1px solid #ddc58c;color:#032f33}
+  .mobile-conversion svg{width:18px;height:18px;flex:none}
+  .mobile-conversion>a:focus-visible{outline:2px solid #075f64;outline-offset:2px}
+}
+
+/* The mobile crop retains the panorama focal point without downloading its full width. */
+@media(max-width:600px){.hero .hero-image img{object-position:center}}
