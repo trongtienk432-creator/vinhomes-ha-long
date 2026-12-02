@@ -171,7 +171,7 @@ const setupConversionPopup = () => {
           <option>Tìm hiểu tổng quan</option>
         </select>
         <label class="form-consent"><input type="checkbox" name="consent" required aria-describedby="popup-consent-error"><span>Tôi đồng ý để MICC sử dụng thông tin trên nhằm liên hệ tư vấn qua điện thoại/Zalo theo <a href="/chinh-sach-bao-mat.html" target="_blank" rel="noopener">Chính sách bảo mật</a>.</span></label><p class="field-error" id="popup-consent-error" hidden></p>
-        <button type="submit">Đăng ký tư vấn ngay <span aria-hidden="true">↗</span></button>
+        <button type="submit">Đăng ký tư vấn ngay <span class="cta-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></span></button>
         <p class="form-status" role="status" hidden></p>
       </form>
     </div>`;
