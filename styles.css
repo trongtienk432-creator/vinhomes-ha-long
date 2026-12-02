@@ -1283,3 +1283,13 @@ form[aria-busy="true"] button[type=submit]{cursor:wait;opacity:.7}
   .values .values-grid>.value-card{flex:0 0 84%;max-width:360px;min-width:0;scroll-snap-align:start}
 }
 @media(max-width:600px){.values .values-grid{--bleed:20px}}
+.values-carousel-nav{display:none}
+@media(max-width:760px){
+  .values-carousel-nav{display:flex;align-items:center;justify-content:center;gap:20px;margin-top:16px}
+  .values-carousel-nav button{width:44px;height:44px;display:grid;place-items:center;border-radius:50%;border:1px solid var(--color-primary);background:var(--color-primary);color:#fff;padding:0;cursor:pointer;transition:opacity 180ms}
+  .values-carousel-nav button svg{width:20px;height:20px}
+  .values-carousel-nav button:disabled{opacity:.3;cursor:default}
+  .vc-dots{display:flex;gap:8px;align-items:center}
+  .vc-dots span{width:8px;height:8px;border-radius:999px;background:#b9cfca;transition:width 200ms,background 200ms}
+  .vc-dots span.is-active{width:24px;background:var(--color-primary)}
+}

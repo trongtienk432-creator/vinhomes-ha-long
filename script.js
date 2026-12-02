@@ -789,3 +789,40 @@ if (productMenu) {
     }
   });
 }
+
+/* Mobile carousel controls for the "Giá trị độc bản" cards. */
+(() => {
+  const grid = document.querySelector('.values .values-grid');
+  if (!grid) return;
+  const cards = [...grid.querySelectorAll(':scope > .value-card')];
+  if (cards.length < 2) return;
+  const nav = document.createElement('div');
+  nav.className = 'values-carousel-nav';
+  nav.innerHTML = '<button type="button" class="vc-prev" aria-label="Thẻ trước"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5 8 12l7 7"/></svg></button><div class="vc-dots" aria-hidden="true">' + cards.map(() => '<span></span>').join('') + '</div><button type="button" class="vc-next" aria-label="Thẻ tiếp theo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>';
+  grid.after(nav);
+  const prev = nav.querySelector('.vc-prev');
+  const next = nav.querySelector('.vc-next');
+  const dots = [...nav.querySelectorAll('.vc-dots span')];
+  const current = () => {
+    const left = grid.scrollLeft;
+    let best = 0;
+    cards.forEach((card, i) => { if (Math.abs(card.offsetLeft - grid.offsetLeft - left - parseFloat(getComputedStyle(grid).paddingLeft)) < Math.abs(cards[best].offsetLeft - grid.offsetLeft - left - parseFloat(getComputedStyle(grid).paddingLeft))) best = i; });
+    return best;
+  };
+  const update = () => {
+    const i = grid.scrollLeft + grid.clientWidth >= grid.scrollWidth - 4 ? cards.length - 1 : current();
+    dots.forEach((d, n) => d.classList.toggle('is-active', n === i));
+    prev.disabled = grid.scrollLeft <= 4;
+    next.disabled = grid.scrollLeft + grid.clientWidth >= grid.scrollWidth - 4;
+  };
+  const go = (dir) => {
+    const target = cards[Math.max(0, Math.min(cards.length - 1, current() + dir))];
+    const pad = parseFloat(getComputedStyle(grid).paddingLeft);
+    grid.scrollTo({ left: target.offsetLeft - grid.offsetLeft - pad, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+  };
+  prev.addEventListener('click', () => go(-1));
+  next.addEventListener('click', () => go(1));
+  grid.addEventListener('scroll', () => requestAnimationFrame(update), { passive: true });
+  window.addEventListener('resize', update);
+  update();
+})();
