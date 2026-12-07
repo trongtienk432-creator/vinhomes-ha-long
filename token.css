@@ -1,0 +1,233 @@
+/* ==========================================================================
+   token.css — Design tokens cho landing page Vinhomes Global Gate Hạ Long
+   (Hạ Long Xanh)
+
+   NGUỒN: trích bằng code từ avatar, banner Facebook, ảnh chính sách bán hàng
+   và slide đào tạo PDF do người dùng cung cấp. KHÔNG phải bộ nhận diện chính
+   thức của chủ đầu tư.
+   Độ tin cậy: [A] lấy mẫu trực tiếp từ pixel · [B] gom cụm, làm tròn ·
+               [C] ước lượng / đề xuất, chưa có nguồn xác nhận.
+   Quy tắc cho Claude Code: component CHỈ dùng token ngữ nghĩa (--color-*,
+   --font-*, --space-*...). Không viết mã hex trực tiếp trong HTML/CSS khác.
+   ========================================================================== */
+
+:root {
+  /* ---------- 1. PRIMITIVE: bảng màu thô ---------- */
+
+  /* Teal biển (màu thương hiệu chủ đạo) */
+  --teal-900: #083219;  /* [B] xanh rừng rất đậm, nền slide tối */
+  --teal-800: #095748;  /* [B] */
+  --teal-700: #0F5B4C;  /* [A] nhãn/pill đậm trên ảnh chính sách */
+  --teal-650: #016481;  /* [A] xanh vịnh đậm, đỉnh vòng tròn avatar */
+  --teal-600: #137065;  /* [B] */
+  --teal-500: #028982;  /* [A] nền chính sách bán hàng, vùng giữa */
+  --teal-450: #118976;  /* [B] nền slide */
+  --teal-400: #029AB2;  /* [A] xanh vịnh tươi */
+  --teal-350: #06AFA7;  /* [A] aqua sáng, nền đầu ảnh chính sách */
+  --teal-300: #23AABA;  /* [A] */
+  --teal-200: #81BBAE;  /* [B] */
+  --teal-100: #CFECED;  /* [B] */
+  --teal-50:  #E0FAF9;  /* [A] trời/mây nhạt */
+
+  /* Vàng đồng (nhấn, tiêu đề số liệu, viền) */
+  --gold-100: #F7DDA4;  /* [B] vùng sáng của huy hiệu */
+  --gold-200: #F4DCAD;  /* [B] */
+  --gold-300: #E0BA74;  /* [B] */
+  --gold-400: #D5BB8A;  /* [B] chữ vàng chủ đạo */
+  --gold-500: #BE9E51;  /* [B] vàng đậm */
+  --gold-600: #AF9363;  /* [B] */
+
+  /* Kem / trung tính ấm */
+  --cream-50:  #F3F4E1; /* [B] */
+  --cream-100: #E7F0DC; /* [B] */
+  --cream-200: #E5E3C7; /* [A] */
+
+  /* Xanh lá nhấn (cây, cỏ golf) */
+  --leaf-400: #A8B73C;  /* [B] */
+  --leaf-700: #42511F;  /* [B] */
+
+  /* Đỏ buồm / điểm nhấn hiếm — [C] chưa lấy mẫu, chỉ dùng cho cảnh báo/nhãn nhỏ */
+  --sail-red: #C0392B;
+
+  --white: #FFFFFF;
+  --black: #000000;
+
+  /* ---------- 2. SEMANTIC: màu theo vai trò (dùng cái này) ---------- */
+  --color-primary:        var(--teal-650);
+  --color-primary-hover:  var(--teal-800);
+  --color-secondary:      var(--teal-500);
+  --color-accent:         var(--gold-400);   /* số liệu nổi bật, đường viền */
+  --color-accent-strong:  var(--gold-500);
+
+  --color-bg:             var(--white);
+  --color-bg-soft:        var(--cream-50);
+  --color-bg-tint:        var(--teal-50);
+  --color-bg-dark:        var(--teal-900);   /* section tối, footer */
+  --color-bg-brand:       var(--teal-600);   /* nền xanh thương hiệu cho chữ thường. teal-500/350 (màu gốc trên banner) chỉ đạt 2.7-4.3:1, chỉ dùng cho chữ lớn >=24px hoặc đậm >=19px */
+
+  --color-text:           #0B2A2A;           /* [C] chữ thân bài trên nền sáng */
+  --color-text-muted:     #3E5C5A;           /* [C] */
+  --color-text-on-dark:   var(--cream-50);
+  --color-heading-on-dark: var(--gold-200);
+
+  --color-border:         rgb(8 50 25 / 0.14);
+  --color-border-on-dark: rgb(213 187 138 / 0.45);
+
+  --color-cta-bg:         var(--gold-400);
+  --color-cta-bg-hover:   var(--gold-300);
+  --color-cta-text:       var(--teal-900);
+
+  --color-success:        var(--teal-350);
+  --color-warning:        var(--gold-500);
+  --color-danger:         var(--sail-red);
+
+  /* ---------- 3. GRADIENT ---------- */
+  --gradient-sea:   linear-gradient(180deg, var(--teal-650) 0%, var(--teal-400) 55%, var(--teal-300) 100%);
+  --gradient-hero:  linear-gradient(180deg, var(--teal-600) 0%, var(--teal-700) 55%, var(--teal-800) 100%); /* an toàn cho chữ thường */
+  --gradient-hero-vivid: linear-gradient(180deg, var(--teal-350) 0%, var(--teal-500) 60%, var(--teal-700) 100%); /* giống banner gốc, CHỈ cho chữ lớn */
+  --gradient-dark:  linear-gradient(180deg, var(--teal-800) 0%, var(--teal-900) 100%);
+  --gradient-gold:  linear-gradient(135deg, var(--gold-100) 0%, var(--gold-300) 45%, var(--gold-500) 100%);
+  --gradient-gold-text: linear-gradient(180deg, var(--gold-100) 0%, var(--gold-400) 60%, var(--gold-600) 100%);
+  --overlay-hero:   linear-gradient(180deg, rgb(1 100 129 / 0.55) 0%, rgb(8 50 25 / 0.35) 100%);
+
+  /* ---------- 4. TYPOGRAPHY ---------- */
+  /* Font nhận diện thật chưa xác nhận. Slide PDF nhúng Fahkwang Bold; logo dùng
+     sans hình học; headline banner dùng serif hoa trang trọng. Bộ dưới đây là
+     đề xuất Google Fonts có hỗ trợ tiếng Việt. */
+  --font-display: "Cormorant Garamond", "Playfair Display", Georgia, serif;     /* [C] tiêu đề trang trọng */
+  --font-heading: "Fahkwang", "Be Vietnam Pro", system-ui, sans-serif;          /* [B] Fahkwang có trong PDF */
+  --font-body:    "Be Vietnam Pro", "Montserrat", system-ui, -apple-system, "Segoe UI", sans-serif; /* [C] */
+  --font-script:  "Playfair Display", Georgia, serif;                           /* [C] câu phụ nghiêng */
+  --font-mono:    ui-monospace, "SFMono-Regular", Menlo, monospace;
+
+  --fw-regular: 400;
+  --fw-medium:  500;
+  --fw-semibold: 600;
+  --fw-bold:    700;
+
+  /* thang chữ fluid (mobile → desktop) */
+  --fs-xs:   clamp(0.75rem, 0.72rem + 0.15vw, 0.8125rem);
+  --fs-sm:   clamp(0.875rem, 0.85rem + 0.15vw, 0.9375rem);
+  --fs-base: clamp(1rem, 0.96rem + 0.2vw, 1.0625rem);
+  --fs-lg:   clamp(1.125rem, 1.05rem + 0.4vw, 1.375rem);
+  --fs-xl:   clamp(1.5rem, 1.25rem + 1.2vw, 2.25rem);
+  --fs-2xl:  clamp(2rem, 1.5rem + 2.4vw, 3.5rem);
+  --fs-3xl:  clamp(2.5rem, 1.7rem + 4vw, 5rem);    /* số liệu lớn, hero */
+
+  --lh-tight: 1.15;
+  --lh-snug:  1.3;
+  --lh-body:  1.65;
+
+  --ls-caps: 0.08em;       /* chữ HOA dãn rộng như trên banner */
+  --ls-wide: 0.2em;        /* dòng nhỏ kiểu "HẠ LONG" */
+
+  /* ---------- 5. SPACING / LAYOUT ---------- */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4.5rem;
+  --space-9: 6rem;
+
+  --section-py: clamp(3rem, 2rem + 5vw, 6rem);
+  --container-max: 1200px;
+  --container-wide: 1360px;
+  --gutter: clamp(1rem, 0.5rem + 2.5vw, 2rem);
+
+  /* ---------- 6. SHAPE / ELEVATION ---------- */
+  --radius-sm: 8px;
+  --radius-md: 16px;    /* thẻ chính sách bo mềm như ảnh gốc */
+  --radius-lg: 24px;
+  --radius-pill: 999px; /* nhãn tiêu đề dạng pill */
+
+  --shadow-sm: 0 2px 8px rgb(8 50 25 / 0.12);
+  --shadow-md: 0 10px 30px rgb(8 50 25 / 0.18);
+  --shadow-gold: 0 0 24px rgb(224 186 116 / 0.35);
+
+  --border-gold: 1px solid var(--color-border-on-dark);
+
+  /* ---------- 7. MOTION ---------- */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 150ms;
+  --dur-base: 300ms;
+  --dur-slow: 600ms;
+
+  /* ---------- 8. BREAKPOINT (tham chiếu; dùng giá trị thẳng trong @media) ----------
+     sm 640px · md 768px · lg 1024px · xl 1280px
+     Ưu tiên mobile-first: phần lớn lưu lượng quảng cáo là điện thoại. */
+
+  /* ---------- 9. Z-INDEX ---------- */
+  --z-header: 100;
+  --z-sticky-cta: 110;
+  --z-modal: 200;
+}
+
+/* ==========================================================================
+   Lớp tiện ích tối thiểu để Claude Code dùng lại nhất quán
+   ========================================================================== */
+
+.on-dark { color: var(--color-text-on-dark); background: var(--gradient-dark); }
+.on-brand { color: var(--color-text-on-dark); background: var(--gradient-hero); }
+
+.text-gold {
+  color: var(--gold-400); /* dự phòng */
+  background: var(--gradient-gold-text);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.eyebrow {
+  font-family: var(--font-body);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  letter-spacing: var(--ls-wide);
+  text-transform: uppercase;
+}
+
+.pill-label {
+  display: inline-block;
+  padding: var(--space-2) var(--space-5);
+  border-radius: var(--radius-pill);
+  background: var(--teal-700);
+  color: var(--cream-50);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-caps);
+  text-transform: uppercase;
+}
+
+.card-glass {
+  background: rgb(255 255 255 / 0.08);
+  border: var(--border-gold);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+  backdrop-filter: blur(6px);
+}
+
+.btn-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: var(--space-3) var(--space-6);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--gradient-gold);
+  color: var(--color-cta-text);
+  font-family: var(--font-body);
+  font-weight: var(--fw-bold);
+  letter-spacing: 0.02em;
+  box-shadow: var(--shadow-gold);
+  cursor: pointer;
+  transition: transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-base) var(--ease-out);
+}
+.btn-cta:hover { transform: translateY(-2px); box-shadow: var(--shadow-md), var(--shadow-gold); }
+.btn-cta:focus-visible { outline: 3px solid var(--gold-100); outline-offset: 3px; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}
