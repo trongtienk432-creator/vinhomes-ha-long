@@ -10,11 +10,12 @@ const validateConsent = (form) => {
 const LEAD_ENDPOINT = 'https://script.google.com/macros/s/AKfycbxN_h9M6zKXihEY4azIiLXPSKH8m9Amv8ZAd4kHca0P9fQ2ZZLiogSTLuQ9bgmA3sGAHw/exec';
 const leadRequests = new WeakMap();
 
-const submitLead = async (leadForm, message, source) => {
-  if (leadForm.getAttribute('aria-busy') === 'true') return;
+const submitLead = async (leadForm, message, source, overrides = {}) => {
+  if (leadForm.getAttribute('aria-busy') === 'true') return false;
   const payload = new URLSearchParams(new FormData(leadForm));
   payload.set('formSource', source);
   payload.set('cta', leadForm.dataset.cta || 'Nhận bảng giá & tư vấn dòng tiền');
+  Object.entries(overrides).forEach(([key, value]) => payload.set(key, value));
   const fingerprint = payload.toString();
   let request = leadRequests.get(leadForm);
   if (!request || request.fingerprint !== fingerprint) {
@@ -24,7 +25,7 @@ const submitLead = async (leadForm, message, source) => {
   message.hidden = false;
   if (request.sent) {
     message.textContent = 'MICC đã nhận đăng ký của Anh/Chị và sẽ liên hệ qua điện thoại/Zalo.';
-    return;
+    return true;
   }
   payload.set('requestId', request.id);
   const button = leadForm.querySelector('button[type="submit"]');
@@ -32,7 +33,7 @@ const submitLead = async (leadForm, message, source) => {
   const controls = [...leadForm.elements].filter(control => !control.disabled);
   controls.forEach(control => { control.disabled = true; });
   leadForm.setAttribute('aria-busy', 'true');
-  button.firstChild.textContent = 'Đang gửi đăng ký… ';
+  button.firstChild.textContent = 'Đang gửi… ';
   message.textContent = 'Đang gửi thông tin, Anh/Chị vui lòng chờ…';
   message.dataset.state = 'pending';
   const controller = new AbortController();
@@ -48,9 +49,12 @@ const submitLead = async (leadForm, message, source) => {
     request.sent = true;
     message.dataset.state = 'success';
     message.textContent = 'MICC đã nhận đăng ký của Anh/Chị và sẽ liên hệ qua điện thoại/Zalo.';
+    try { window.sessionStorage.setItem('vgg-lead-sent', '1'); } catch (_) { /* storage blocked */ }
+    return true;
   } catch (_) {
     message.dataset.state = 'error';
     message.textContent = 'Chưa xác nhận được đăng ký. Anh/Chị vui lòng thử lại hoặc gọi 086 260 8234 để được hỗ trợ.';
+    return false;
   } finally {
     clearTimeout(timeout);
     controls.forEach(control => { control.disabled = false; });
@@ -124,11 +128,26 @@ if (priceRequestForm) {
 
 const getPopupSubmitLabel = (ctaLabel) => {
   const label = ctaLabel.toLocaleLowerCase('vi').normalize('NFC');
-  if (/thăm quan|tham quan|thực địa/.test(label)) return 'Đăng ký thăm quan dự án';
-  if (/bảng giá|bảng hàng|phiếu tính giá/.test(label)) return 'Nhận bảng giá qua Zalo';
-  if (/tài liệu|brochure|bản đồ|sơ đồ|mặt bằng|hồ sơ|chính sách/.test(label)) return 'Nhận tài liệu qua Zalo';
-  return 'Đăng ký tư vấn ngay';
+  if (/thăm quan|tham quan|thực địa|sa bàn/.test(label)) return 'Giữ lịch tham quan qua Zalo';
+  return 'Gửi bảng giá qua Zalo';
 };
+
+// Lead popup: opens from CTAs (and exit intent on desktop only, once per session).
+// Step 1 asks only for the Zalo number and sends the lead right away; step 2 (name,
+// product) is optional and sent as a follow-up, so a half-finished popup still yields a lead.
+const POPUP_DEFAULT_TITLE = 'Bảng giá & phiếu tính giá từng căn Đợt 1';
+const POPUP_DEFAULT_SUB = 'Gửi qua Zalo trong 5 phút (giờ hành chính).';
+const POPUP_VISIT_SUB = 'Chuyên viên nhắn Zalo xác nhận lịch trong giờ hành chính.';
+const POPUP_STEP1_NAME = 'Khách để số Zalo (bước 1)';
+const POPUP_NO_NAME = 'Khách chưa để tên';
+const ARROW_SVG = '<span class="cta-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></span>';
+const DOC_ICON = '<svg class="lp-pdf" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2.5H6.5a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V8z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M14 2.5V8h5.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><rect class="lp-pdf-badge" x="1.5" y="11.5" width="16" height="7.5" rx="1.6"/><text x="9.5" y="17.2" text-anchor="middle">PDF</text></svg>';
+// Step-2 interest chips: apartment CTAs offer unit types, every other CTA offers product lines.
+const POPUP_KICKER = 'Vịnh Thiên Đường · Đợt 1';
+const APARTMENT_KICKER = 'Chung cư · The Sunrise Bay';
+const PRODUCT_OPTIONS = ['Liền kề', 'Song lập', 'Biệt thự đơn lập', 'Shophouse', 'Chung cư', 'Dinh thự'].map(label => ({ label, value: label }));
+const APARTMENT_OPTIONS = ['Căn Studio', 'Căn 1PN+1', 'Căn 2PN'].map(label => ({ label, value: `Chung cư · ${label}` }));
+const apartmentUnit = (text = '') => (/studio/i.test(text) ? 'Căn Studio' : /1PN\s*\+\s*1/i.test(text) ? 'Căn 1PN+1' : /2PN/i.test(text) ? 'Căn 2PN' : '');
 
 const setupConversionPopup = () => {
   const ctaLinks = [...document.querySelectorAll('a[href="#dang-ky"]')].filter((link) => link.closest('.site-footer') === null);
@@ -139,114 +158,204 @@ const setupConversionPopup = () => {
   popup.hidden = true;
   popup.setAttribute('role', 'dialog');
   popup.setAttribute('aria-modal', 'true');
-  popup.setAttribute('aria-labelledby', 'conversion-popup-title');
+  popup.setAttribute('aria-labelledby', 'lp-title');
+  popup.setAttribute('aria-describedby', 'lp-sub');
+  const bars = (n) => Array.from({ length: n }, () => '<i></i>').join('');
   popup.innerHTML = `
-    <div class="conversion-popup-panel">
-      <button class="conversion-popup-close" type="button" aria-label="Đóng popup">Đóng</button>
-      <div class="conversion-popup-copy">
-        <div class="popup-brand">VINHOMES GLOBAL GATE <span>HẠ LONG</span></div>
-        <p class="section-kicker"><span></span>VỊNH THIÊN ĐƯỜNG · ĐỢT 1</p>
-        <h2 id="conversion-popup-title">Nhận bảng giá & tư vấn dòng tiền.</h2>
-        <p id="conversion-popup-context">Để lại thông tin để MICC hỗ trợ Anh/Chị</p>
-        <ul class="popup-benefits"><li>Bảng giá + phiếu tính giá chính xác từng căn</li><li>Brochure, tài liệu giới thiệu dự án</li><li>Chính sách bán hàng mới nhất tháng 9</li><li>Hồ sơ pháp lý dự án — bản scan đầy đủ</li></ul>
-        <details class="popup-disclaimer"><summary>Lưu ý về thông tin dự án</summary><p class="conversion-popup-note">Giá bán và chính sách trên trang mang tính tham khảo/dự kiến; thông tin chính thức áp dụng theo văn bản niêm yết của Chủ đầu tư tại từng thời điểm.</p></details>
-        <a class="conversion-popup-hotline" href="tel:0862608234">Gọi hotline 086 260 8234</a>
+    <div class="lp-panel">
+      <button class="lp-close" type="button" aria-label="Đóng"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      <div class="lp-showcase">
+        <div class="lp-heading">
+          <p class="lp-kicker">${POPUP_KICKER}</p>
+          <h2 id="lp-title">${POPUP_DEFAULT_TITLE}</h2>
+          <p class="lp-sub" id="lp-sub">${POPUP_DEFAULT_SUB}</p>
+        </div>
+        <figure class="lp-mockup-frame" aria-hidden="true">
+          <div class="lp-mockup">
+            <div class="lp-doc lp-brochure"><img src="assets/images/vinhomes-global-gate-vinh-thien-duong-landscape.webp" alt="" loading="lazy" decoding="async"><b>VINHOMES GLOBAL GATE</b><small>Brochure dự án</small></div>
+            <div class="lp-doc lp-sheet"><header>Bảng giá Đợt 1</header><ul>${'<li><span></span><em></em></li>'.repeat(6)}</ul><p class="lp-lock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Gửi qua Zalo</p></div>
+            <div class="lp-doc lp-slip"><header>Phiếu tính giá</header><dl><dt>Giá căn</dt><dd>${bars(1)}</dd><dt>Ưu đãi</dt><dd>${bars(1)}</dd><dt>Thanh toán</dt><dd>${bars(1)}</dd></dl><p><span>Dòng tiền</span>${bars(1)}</p></div>
+          </div>
+          <figcaption>Hình ảnh minh họa</figcaption>
+        </figure>
+        <ul class="lp-benefits">
+          <li>${DOC_ICON}Bảng giá & phiếu tính giá từng căn</li>
+          <li>${DOC_ICON}Chính sách bán hàng đang áp dụng</li>
+          <li>${DOC_ICON}Brochure & thông tin pháp lý dự án</li>
+        </ul>
       </div>
-      <form method="post" class="conversion-popup-form" aria-describedby="conversion-popup-context" novalidate>
-        <label for="popup-name">Họ và tên <span aria-hidden="true">*</span></label>
-        <input id="popup-name" name="name" autocomplete="name" placeholder="Nhập họ và tên" required minlength="2" maxlength="100" aria-describedby="popup-name-error">
-        <p class="field-error" id="popup-name-error" hidden></p>
-        <label for="popup-phone">Số điện thoại Zalo / nhận thông tin <span aria-hidden="true">*</span></label>
-        <input id="popup-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="Nhập số điện thoại" required maxlength="20" aria-describedby="popup-phone-error">
-        <p class="field-error" id="popup-phone-error" hidden></p>
-        <label for="popup-product">Sản phẩm quan tâm</label>
-        <select id="popup-product" name="product">
-          <option value="">Chọn sản phẩm</option>
-          <option>Liền kề</option>
-          <option>Song lập</option>
-          <option>Biệt thự đơn lập</option>
-          <option>Shophouse</option>
-          <option>Chung cư</option>
-          <option>Dinh thự</option>
-          <option>Tìm hiểu tổng quan</option>
-        </select>
-        <label class="form-consent"><input type="checkbox" name="consent" required aria-describedby="popup-consent-error"><span>Tôi đồng ý để MICC sử dụng thông tin trên nhằm liên hệ tư vấn qua điện thoại/Zalo theo <a href="/chinh-sach-bao-mat.html" target="_blank" rel="noopener">Chính sách bảo mật</a>.</span></label><p class="field-error" id="popup-consent-error" hidden></p>
-        <button type="submit">Đăng ký tư vấn ngay <span class="cta-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg></span></button>
-        <p class="form-status" role="status" hidden></p>
-      </form>
+      <div class="lp-body">
+        <form class="lp-form lp-step1" novalidate>
+          <p class="lp-step-label"><span>Bước 1/2</span> Chỉ cần số Zalo</p>
+          <label for="lp-phone">Số Zalo nhận bảng giá</label>
+          <input id="lp-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="VD: 0912 345 678" required maxlength="20" aria-describedby="lp-phone-error">
+          <p class="field-error" id="lp-phone-error" hidden></p>
+          <input type="hidden" name="product">
+          <label class="form-consent lp-consent"><input type="checkbox" name="consent" required aria-describedby="lp-consent-error"><span>Tôi đồng ý để MICC liên hệ tư vấn qua điện thoại/Zalo theo <a href="/chinh-sach-bao-mat.html" target="_blank" rel="noopener">Chính sách bảo mật</a>.</span></label>
+          <p class="field-error" id="lp-consent-error" hidden></p>
+          <button type="submit" class="lp-submit">Gửi bảng giá qua Zalo ${ARROW_SVG}</button>
+          <p class="lp-micro">Gửi qua Zalo trong giờ hành chính · Không gọi làm phiền</p>
+          <p class="form-status" role="status" hidden></p>
+        </form>
+        <form class="lp-form lp-step2" novalidate hidden>
+          <p class="lp-done"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5 10 17 19 7"/></svg><span>Đã nhận số <strong class="lp-phone-echo"></strong>. Tài liệu sẽ được gửi qua Zalo.</span></p>
+          <p class="lp-step-label"><span>Bước 2/2</span> Không bắt buộc, giúp gửi đúng tài liệu</p>
+          <label for="lp-name">Anh/Chị tên là</label>
+          <input id="lp-name" name="name" autocomplete="name" placeholder="VD: Anh Minh" maxlength="100">
+          <fieldset class="lp-chips"><legend>Sản phẩm quan tâm</legend><div class="lp-chip-list"></div></fieldset>
+          <button type="submit" class="lp-submit">Hoàn tất ${ARROW_SVG}</button>
+          <button type="button" class="lp-skip">Bỏ qua bước này</button>
+          <p class="form-status" role="status" hidden></p>
+        </form>
+        <div class="lp-success" hidden tabindex="-1">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M7.5 12.5 10.5 15.5 16.5 9"/></svg>
+          <h3>Cảm ơn <span class="lp-thanks-name">Anh/Chị</span>!</h3>
+          <p>MICC đã nhận đăng ký và sẽ gửi tài liệu qua Zalo <strong class="lp-phone-echo"></strong> trong giờ hành chính.</p>
+          <button type="button" class="lp-skip lp-finish">Tiếp tục xem dự án</button>
+        </div>
+        <div class="lp-foot">
+          <a href="tel:0862608234">Hoặc gọi 086 260 8234</a>
+          <details><summary>Lưu ý về thông tin dự án</summary><p>Giá bán và chính sách mang tính tham khảo/dự kiến; thông tin chính thức áp dụng theo văn bản niêm yết của Chủ đầu tư tại từng thời điểm. MICC là đơn vị phân phối, không phải website chính thức của Chủ đầu tư.</p></details>
+        </div>
+      </div>
     </div>`;
   document.body.append(popup);
 
-  const closeButton = popup.querySelector('.conversion-popup-close');
-  const popupForm = popup.querySelector('.conversion-popup-form');
-  const popupStatus = popup.querySelector('.form-status');
-  const popupFields = [popupForm.elements.name, popupForm.elements.phone];
-  const popupContext = popup.querySelector('#conversion-popup-context');
-  const popupTitle = popup.querySelector('#conversion-popup-title');
-  const popupSubmitText = popupForm.querySelector('button[type=submit]').firstChild;
+  const panel = popup.querySelector('.lp-panel');
+  const closeButton = popup.querySelector('.lp-close');
+  const title = popup.querySelector('#lp-title');
+  const sub = popup.querySelector('#lp-sub');
+  const kicker = popup.querySelector('.lp-kicker');
+  const chipList = popup.querySelector('.lp-chip-list');
+  const step1 = popup.querySelector('.lp-step1');
+  const step2 = popup.querySelector('.lp-step2');
+  const success = popup.querySelector('.lp-success');
+  const phone = step1.elements.phone;
+  const phoneLabel = step1.querySelector('label[for=lp-phone]');
+  const step1Status = step1.querySelector('.form-status');
+  const step2Status = step2.querySelector('.form-status');
+  const step1SubmitText = step1.querySelector('button[type=submit]').firstChild;
+  const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
+  let stage = 'step1';
+  let source = 'popup';
   let lastFocusedElement;
 
-  const validatePopupField = (field) => {
-    const value = field.value.trim();
-    const valid = field.name === 'name' ? value.length >= 2 : /^[+0-9 ()-]+$/.test(value) && value.replace(/\D/g, '').length >= 9 && value.replace(/\D/g, '').length <= 15;
-    const error = document.getElementById(field.name === 'name' ? 'popup-name-error' : 'popup-phone-error');
-    field.setAttribute('aria-invalid', String(!valid));
-    error.textContent = valid ? '' : field.name === 'name' ? 'Vui lòng nhập họ tên ít nhất 2 ký tự.' : 'Vui lòng nhập số điện thoại hợp lệ (9–15 chữ số).';
+  const validatePhone = () => {
+    const value = phone.value.trim();
+    const digits = value.replace(/\D/g, '');
+    const valid = /^[+0-9 ()-]+$/.test(value) && digits.length >= 9 && digits.length <= 15;
+    const error = document.getElementById('lp-phone-error');
+    phone.setAttribute('aria-invalid', String(!valid));
+    error.textContent = valid ? '' : 'Vui lòng nhập số Zalo hợp lệ (9–15 chữ số).';
     error.hidden = valid;
     return valid;
   };
-  const openPopup = (sourceLink) => {
-    if (popupForm.getAttribute('aria-busy') === 'true') {
-      popup.hidden = false;
-      popupStatus.hidden = false;
-      document.body.classList.add('has-open-conversion');
-      closeButton.focus();
-      return;
-    }
-    const labelCopy = sourceLink.cloneNode(true);
-    labelCopy.querySelectorAll('[aria-hidden="true"], small').forEach(node => node.remove());
-    const label = sourceLink.dataset.popupTitle || labelCopy.textContent.replace(/\s+/g, ' ').trim();
+  const showStage = (next) => {
+    stage = next;
+    step1.hidden = next !== 'step1';
+    step2.hidden = next !== 'step2';
+    success.hidden = next !== 'done';
+    panel.dataset.stage = next;
+  };
+  const focusables = () => [...popup.querySelectorAll('a[href], button, input:not([type=hidden]), summary, [tabindex="-1"]:not([hidden])')]
+    .filter(item => !item.disabled && item.getClientRects().length && (item.tabIndex >= 0 || item === document.activeElement));
+
+  const openPopup = ({ label = '', popupTitle = '', submitLabel = '', product = '', from = 'popup' } = {}) => {
     lastFocusedElement = document.activeElement;
-    popupTitle.textContent = label || 'Đăng ký nhận tư vấn';
-    popupForm.dataset.cta = label;
-    popupSubmitText.textContent = `${sourceLink.dataset.popupSubmitLabel || getPopupSubmitLabel(label)} `;
-    if (sourceLink.dataset.popupProduct) popupForm.elements.product.value = sourceLink.dataset.popupProduct;
-    popupContext.textContent = 'Để lại thông tin để MICC hỗ trợ Anh/Chị';
-    popupStatus.hidden = true;
+    if (stage === 'step1' && step1.getAttribute('aria-busy') !== 'true') {
+      const isVisit = /thăm quan|tham quan|thực địa|sa bàn/i.test(label);
+      title.textContent = popupTitle || (isVisit ? label : POPUP_DEFAULT_TITLE);
+      sub.textContent = isVisit ? POPUP_VISIT_SUB : POPUP_DEFAULT_SUB;
+      phoneLabel.textContent = isVisit ? 'Số Zalo để xác nhận lịch' : 'Số Zalo nhận bảng giá';
+      step1SubmitText.textContent = `${submitLabel || getPopupSubmitLabel(label)} `;
+      step1.dataset.cta = step2.dataset.cta = popupTitle || label || POPUP_DEFAULT_TITLE;
+      const isApartment = /chung cư/i.test(product);
+      const unit = isApartment ? apartmentUnit(popupTitle || label) : '';
+      const options = isApartment ? APARTMENT_OPTIONS : PRODUCT_OPTIONS;
+      const selected = isApartment ? (unit ? `Chung cư · ${unit}` : '') : product;
+      kicker.textContent = isApartment ? APARTMENT_KICKER : POPUP_KICKER;
+      chipList.replaceChildren(...options.map(({ label: text, value }) => {
+        const chip = document.createElement('label');
+        chip.innerHTML = '<input type="radio" name="product"><span></span>';
+        chip.firstChild.value = value;
+        chip.firstChild.checked = value === selected;
+        chip.lastChild.textContent = text;
+        return chip;
+      }));
+      step1.elements.product.value = selected || product;
+      step1Status.hidden = true;
+      source = from;
+    }
     popup.hidden = false;
     document.body.classList.add('has-open-conversion');
     window.requestAnimationFrame(() => {
-      closeButton.focus({ preventScroll: true });
-      popup.querySelector('.conversion-popup-panel').scrollTop = 0;
+      panel.scrollTop = 0;
+      const target = stage === 'step1' && finePointer.matches ? phone : stage === 'done' ? success : closeButton;
+      target.focus({ preventScroll: true });
     });
   };
   const closePopup = () => {
     popup.hidden = true;
-    popupStatus.hidden = true;
     document.body.classList.remove('has-open-conversion');
-    lastFocusedElement?.focus?.();
+    if (stage === 'done') { showStage('step1'); step1.reset(); step2.reset(); }
+    lastFocusedElement?.focus?.({ preventScroll: true });
+  };
+  const finish = () => {
+    const name = step2.elements.name.value.trim();
+    popup.querySelector('.lp-thanks-name').textContent = name.length >= 2 ? name : 'Anh/Chị';
+    showStage('done');
+    success.focus({ preventScroll: true });
   };
 
   ctaLinks.forEach((link) => {
     link.addEventListener('click', (event) => {
       event.preventDefault();
-      openPopup(link);
+      const copy = link.cloneNode(true);
+      copy.querySelectorAll('[aria-hidden="true"], small').forEach(node => node.remove());
+      openPopup({
+        label: copy.textContent.replace(/\s+/g, ' ').trim(),
+        popupTitle: link.dataset.popupTitle,
+        submitLabel: link.dataset.popupSubmitLabel,
+        product: link.dataset.popupProduct
+      });
     });
   });
-  popupForm.addEventListener('submit', (event) => {
+
+  step1.addEventListener('submit', async (event) => {
     event.preventDefault();
-    popupStatus.hidden = true;
-    const results = popupFields.map(validatePopupField);
-    const consentValid = validateConsent(popupForm);
-    const firstInvalid = results.indexOf(false);
-    if (firstInvalid !== -1) { popupFields[firstInvalid].focus(); return; }
-    if (!consentValid) { popupForm.elements.consent.focus(); return; }
-    submitLead(popupForm, popupStatus, 'popup');
+    step1Status.hidden = true;
+    const phoneValid = validatePhone();
+    const consentValid = validateConsent(step1);
+    if (!phoneValid) { phone.focus(); return; }
+    if (!consentValid) { step1.elements.consent.focus(); return; }
+    const sent = await submitLead(step1, step1Status, `${source} · bước 1`, { name: POPUP_STEP1_NAME });
+    if (!sent) return;
+    popup.querySelectorAll('.lp-phone-echo').forEach(node => { node.textContent = phone.value.trim(); });
+    step1Status.hidden = true;
+    showStage('step2');
+    step2.elements.name.focus({ preventScroll: true });
   });
-  popupFields.forEach(field => field.addEventListener('input', () => {
-    popupStatus.hidden = true;
-    if (field.getAttribute('aria-invalid') === 'true') validatePopupField(field);
+  step2.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const name = step2.elements.name.value.trim();
+    const chosen = step2.querySelector('input[name=product]:checked')?.value || '';
+    const initial = step1.elements.product.value;
+    if (!name && (!chosen || chosen === initial)) { finish(); return; }
+    const sent = await submitLead(step2, step2Status, `${source} · bước 2 (bổ sung)`, {
+      name: name.length >= 2 ? name : POPUP_NO_NAME,
+      phone: phone.value.trim(),
+      consent: 'on',
+      product: chosen || initial
+    });
+    if (sent) finish();
+  });
+  popup.querySelectorAll('.lp-skip').forEach(button => button.addEventListener('click', () => {
+    if (button.classList.contains('lp-finish')) closePopup(); else finish();
   }));
+  phone.addEventListener('input', () => {
+    step1Status.hidden = true;
+    if (phone.getAttribute('aria-invalid') === 'true') validatePhone();
+  });
   closeButton.addEventListener('click', closePopup);
   popup.addEventListener('click', (event) => {
     if (event.target === popup) closePopup();
@@ -255,11 +364,23 @@ const setupConversionPopup = () => {
     if (popup.hidden) return;
     if (event.key === 'Escape') closePopup();
     if (event.key === 'Tab') {
-      const items = [...popup.querySelectorAll('a[href], button, input, select')].filter(item => !item.disabled);
+      const items = focusables();
       const first = items[0], last = items[items.length - 1];
       if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
       else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
     }
+  });
+
+  // Exit intent: desktop mouse only, after 15s on page, once per session, never after a lead.
+  const desktop = window.matchMedia('(min-width: 1024px) and (hover: hover) and (pointer: fine)');
+  const readyAt = Date.now() + 15000;
+  const store = (() => { try { return window.sessionStorage; } catch (_) { return null; } })();
+  document.addEventListener('mouseout', (event) => {
+    if (!desktop.matches || event.relatedTarget || event.clientY > 0 || Date.now() < readyAt) return;
+    if (!popup.hidden || stage !== 'step1' || document.body.classList.contains('has-open-lightbox')) return;
+    if (store?.getItem('vgg-exit-popup') || store?.getItem('vgg-lead-sent')) return;
+    store?.setItem('vgg-exit-popup', '1');
+    openPopup({ label: 'Exit intent: Nhận bảng giá', popupTitle: POPUP_DEFAULT_TITLE, from: 'popup-exit-intent' });
   });
 };
 
