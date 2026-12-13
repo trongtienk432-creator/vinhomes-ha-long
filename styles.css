@@ -1455,3 +1455,39 @@ h1,h2,h3,h4{font-family:var(--font-heading)}
 .amenity-disclaimer a{color:var(--color-primary);font-weight:var(--fw-semibold);text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
 .amenity-card-body .amenity-status{display:inline-block;margin:0 0 10px;padding:3px 10px;border-radius:99px;background:var(--teal-50);color:var(--teal-700);font-size:12px;font-weight:var(--fw-semibold);line-height:1.4}
 @media(max-width:760px){.amenity-card-body .amenity-status{font-size:12px}}
+.pricing .policy-documents.is-single{grid-template-columns:minmax(0,640px)}
+
+/* ===== Progress gallery: controls overlaid on the image, larger 16:9 frame ===== */
+.progress-update{grid-template-columns:minmax(0,7fr) minmax(0,5fr)}
+.gallery-overlay.amenity-gallery{display:grid;grid-template-areas:"media" "cap";border:0;border-radius:16px;background:transparent;overflow:visible}
+.gallery-overlay>.gallery-image-link{grid-area:media;aspect-ratio:16/9;border:0;border-radius:16px;overflow:hidden;background:var(--teal-900);touch-action:pan-y;box-shadow:0 18px 40px rgb(8 50 25 / 0.14)}
+.gallery-overlay>.gallery-image-link img{border-radius:0}
+.gallery-overlay .gallery-controls{grid-area:media;position:relative;z-index:2;display:block;padding:0;background:transparent!important;pointer-events:none}
+.gallery-overlay .gallery-controls>*{pointer-events:auto}
+.gallery-overlay .gallery-controls .amenity-gallery-count{position:absolute;top:14px;left:14px;min-width:0;height:auto;padding:5px 12px;border-radius:99px;background:rgb(8 50 25 / 0.62);backdrop-filter:blur(6px);color:var(--white);font-size:12px;letter-spacing:.06em}
+.gallery-overlay .gallery-controls button{position:absolute;display:grid;place-items:center;min-width:0;min-height:0;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:rgb(255 255 255 / 0.82);backdrop-filter:blur(6px);color:var(--teal-900);box-shadow:0 4px 14px rgb(8 50 25 / 0.22);opacity:.92;transition:opacity .2s,transform .2s,background .2s}
+.gallery-overlay .gallery-controls button svg{width:20px;height:20px}
+.gallery-overlay .gallery-controls .gallery-prev{left:14px;top:50%;transform:translateY(-50%)}
+.gallery-overlay .gallery-controls .gallery-next{right:14px;top:50%;transform:translateY(-50%)}
+.gallery-overlay .gallery-controls .gallery-play{top:12px;right:14px;width:34px;height:34px;margin:0;background:rgb(8 50 25 / 0.62);color:var(--white)}
+.gallery-overlay .gallery-controls .gallery-play svg{width:14px;height:14px}
+.gallery-overlay .gallery-controls button:hover{background:var(--white);color:var(--teal-900);opacity:1}
+.gallery-overlay .gallery-controls .gallery-play:hover{background:rgb(8 50 25 / 0.85);color:var(--white)}
+.gallery-overlay .gallery-controls .gallery-prev:active,.gallery-overlay .gallery-controls .gallery-next:active{transform:translateY(-50%) scale(.92)}
+.gallery-overlay .gallery-controls button:focus-visible{outline:2px solid var(--white);outline-offset:2px}
+.gallery-overlay.amenity-gallery figcaption{grid-area:cap;display:flex;flex-wrap:nowrap;justify-content:space-between;align-items:center;gap:12px;min-height:0;padding:10px 2px 0;background:transparent;font-size:12px;color:var(--color-text-muted)}
+.gallery-overlay figcaption a{flex:none}
+@media(hover:hover) and (pointer:fine){
+  .gallery-overlay .gallery-controls .gallery-prev,.gallery-overlay .gallery-controls .gallery-next{opacity:.6}
+  .gallery-overlay:hover .gallery-controls .gallery-prev,.gallery-overlay:hover .gallery-controls .gallery-next,.gallery-overlay:focus-within .gallery-controls .gallery-prev,.gallery-overlay:focus-within .gallery-controls .gallery-next{opacity:.92}
+}
+@media(max-width:900px){.progress-update{grid-template-columns:1fr}}
+@media(max-width:600px){
+  .gallery-overlay>.gallery-image-link{border-radius:12px}
+  .gallery-overlay .gallery-controls button{width:38px;height:38px}
+  .gallery-overlay .gallery-controls .gallery-prev{left:8px}
+  .gallery-overlay .gallery-controls .gallery-next{right:8px}
+  .gallery-overlay .gallery-controls .amenity-gallery-count{top:10px;left:10px;font-size:11px}
+  .gallery-overlay .gallery-controls .gallery-play{top:8px;right:8px;width:32px;height:32px}
+}
+@media(prefers-reduced-motion:reduce){.gallery-overlay .gallery-controls button{transition:none}}

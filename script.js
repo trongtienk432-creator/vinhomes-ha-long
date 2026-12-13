@@ -514,7 +514,14 @@ const loadGalleryImage = (src) => {
   }
   return galleryImageCache.get(src);
 };
-const setupGallery = ({ root, images, isProgress = false }) => {
+const GALLERY_ICONS = {
+  prev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5 8 12l7 7"/></svg>',
+  next: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>',
+  pause: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6.5" y="5" width="3.6" height="14" rx="1"/><rect x="13.9" y="5" width="3.6" height="14" rx="1"/></svg>',
+  play: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>'
+};
+// overlay: controls float on the image (round arrows, counter pill, icon play button) and touch swipe changes slides.
+const setupGallery = ({ root, images, isProgress = false, overlay = false }) => {
   if (!root) return;
   const figure = root.matches('figure') ? root : root.querySelector('.batch-media');
   const image = figure?.querySelector('img');
@@ -532,7 +539,10 @@ const setupGallery = ({ root, images, isProgress = false }) => {
   controls.className = 'gallery-controls';
   controls.setAttribute('role', 'group');
   controls.setAttribute('aria-label', 'Điều khiển bộ ảnh');
-  controls.innerHTML = '<span class="amenity-gallery-count"></span><button type="button" class="gallery-play" aria-label="Tạm dừng trình chiếu">Tạm dừng</button><button type="button" class="gallery-prev" aria-label="Ảnh trước">←</button><button type="button" class="gallery-next" aria-label="Ảnh tiếp theo">→</button>';
+  controls.innerHTML = overlay
+    ? `<span class="amenity-gallery-count"></span><button type="button" class="gallery-play" aria-label="Tạm dừng trình chiếu"></button><button type="button" class="gallery-prev" aria-label="Ảnh trước">${GALLERY_ICONS.prev}</button><button type="button" class="gallery-next" aria-label="Ảnh tiếp theo">${GALLERY_ICONS.next}</button>`
+    : '<span class="amenity-gallery-count"></span><button type="button" class="gallery-play" aria-label="Tạm dừng trình chiếu">Tạm dừng</button><button type="button" class="gallery-prev" aria-label="Ảnh trước">←</button><button type="button" class="gallery-next" aria-label="Ảnh tiếp theo">→</button>';
+  if (overlay) figure.classList.add('gallery-overlay');
   link.after(controls);
   const status = document.createElement('span');
   status.className = 'gallery-status';
@@ -553,7 +563,8 @@ const setupGallery = ({ root, images, isProgress = false }) => {
     outgoing = undefined;
   };
   const updatePlay = () => {
-    play.textContent = paused ? 'Tự chạy' : 'Tạm dừng';
+    if (overlay) play.innerHTML = paused ? GALLERY_ICONS.play : GALLERY_ICONS.pause;
+    else play.textContent = paused ? 'Tự chạy' : 'Tạm dừng';
     play.setAttribute('aria-label', paused ? 'Bật trình chiếu tự động' : 'Tạm dừng trình chiếu');
     play.setAttribute('aria-pressed', String(!paused));
   };
@@ -605,8 +616,9 @@ const setupGallery = ({ root, images, isProgress = false }) => {
       sync();
       details.forEach((item, i) => { if (i !== activeIndex) item.open = false; });
       if (outgoing) {
-        const options = { duration: 400, easing: 'ease-in-out' };
-        animations = [outgoing.animate([{ opacity: 1 }, { opacity: 0 }], options), image.animate([{ opacity: 0 }, { opacity: 1 }], options)];
+        const options = { duration: overlay ? 650 : 400, easing: overlay ? 'cubic-bezier(.4,0,.2,1)' : 'ease-in-out' };
+        const incoming = overlay ? [{ opacity: 0, transform: 'scale(1.03)' }, { opacity: 1, transform: 'scale(1)' }] : [{ opacity: 0 }, { opacity: 1 }];
+        animations = [outgoing.animate([{ opacity: 1 }, { opacity: 0 }], options), image.animate(incoming, options)];
         animations[1].onfinish = settle;
       }
       if (manual) status.textContent = `Ảnh ${activeIndex + 1}/${images.length}: ${images[activeIndex][1]}`;
@@ -620,6 +632,17 @@ const setupGallery = ({ root, images, isProgress = false }) => {
       if (token === revision) { figure.removeAttribute('aria-busy'); start(); }
     }
   };
+  if (overlay) {
+    let startX = 0, startY = 0, swiped = false;
+    link.addEventListener('pointerdown', event => { if (event.pointerType !== 'mouse') { startX = event.clientX; startY = event.clientY; swiped = false; } });
+    link.addEventListener('pointerup', event => {
+      if (event.pointerType === 'mouse') return;
+      const dx = event.clientX - startX, dy = event.clientY - startY;
+      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) { swiped = true; render(requestedIndex + (dx < 0 ? 1 : -1), true); }
+    });
+    // A swipe must not also open the lightbox.
+    link.addEventListener('click', event => { if (swiped) { swiped = false; event.preventDefault(); event.stopImmediatePropagation(); } }, true);
+  }
   controls.querySelector('.gallery-prev').addEventListener('click', () => render(requestedIndex - 1, true));
   controls.querySelector('.gallery-next').addEventListener('click', () => render(requestedIndex + 1, true));
   play.addEventListener('click', () => { paused = !paused; updatePlay(); warmNext(); start(); });
@@ -665,16 +688,17 @@ document.querySelectorAll('.batch-plan .batch-detail summary').forEach((summary)
 setupGallery({
   root: document.querySelector('.progress-gallery'),
   isProgress: true,
+  overlay: true,
   images: [
-    ['assets/images/tien do du an/1-tien-do-du-an-thang-9.jpg', 'Ảnh tiến độ dự án tháng 9 · góc nhìn 01'],
-    ['assets/images/tien do du an/2-tien-do-du-an-thang-9.jpg', 'Ảnh tiến độ dự án tháng 9 · góc nhìn 02'],
-    ['assets/images/tien do du an/3-tien-do-du-an-thang-9.jpg', 'Ảnh tiến độ dự án tháng 9 · góc nhìn 03'],
-    ['assets/images/tien do du an/4-tien-do-du-an-thang-9.jpg', 'Ảnh tiến độ dự án tháng 9 · góc nhìn 04'],
-    ['assets/images/tien do du an/5-tien-do-du-an-thang-9.jpg', 'Ảnh tiến độ dự án tháng 9 · góc nhìn 05'],
-    ['assets/images/tien do du an/6-tien-do-du-an-thang-9.jpg', 'Ảnh tiến độ dự án tháng 9 · góc nhìn 06'],
-    ['assets/images/tien do du an/7-tien-do-du-an-thang-9.jpg', 'Ảnh tiến độ dự án tháng 9 · góc nhìn 07'],
-    ['assets/images/tien do du an/8-tien-do-du-an-thang-9.jpg', 'Ảnh tiến độ dự án tháng 9 · góc nhìn 08'],
-    ['assets/images/tien do du an/9-tien-do-du-an-thang-9.jpg', 'Ảnh tiến độ dự án tháng 9 · góc nhìn 09']
+    ['assets/images/tien do du an/tien do hlx 1.jpg', 'Ảnh tiến độ dự án tháng 12/2026 · góc nhìn 01'],
+    ['assets/images/tien do du an/tien do hlx 2.jpg', 'Ảnh tiến độ dự án tháng 12/2026 · góc nhìn 02'],
+    ['assets/images/tien do du an/tien do hlx 3.jpg', 'Ảnh tiến độ dự án tháng 12/2026 · góc nhìn 03'],
+    ['assets/images/tien do du an/tien do hlx 4.jpg', 'Ảnh tiến độ dự án tháng 12/2026 · góc nhìn 04'],
+    ['assets/images/tien do du an/tien do hlx 5.jpg', 'Ảnh tiến độ dự án tháng 12/2026 · góc nhìn 05'],
+    ['assets/images/tien do du an/tien do hlx 6.jpg', 'Ảnh tiến độ dự án tháng 12/2026 · góc nhìn 06'],
+    ['assets/images/tien do du an/tien do hlx 7.jpg', 'Ảnh tiến độ dự án tháng 12/2026 · góc nhìn 07'],
+    ['assets/images/tien do du an/tien do hlx 8.jpg', 'Ảnh tiến độ dự án tháng 12/2026 · góc nhìn 08'],
+    ['assets/images/tien do du an/tien do hlx 9.jpg', 'Ảnh tiến độ dự án tháng 12/2026 · góc nhìn 09']
   ]
 });
 
