@@ -495,30 +495,6 @@ const amenityGallerySets = [
       ['assets/images/tien ich/cong-vien-chu-de-vinh-binh-minh.jpg', 'Phối cảnh công viên chủ đề nội khu'],
       ['assets/images/tien ich/to-hop-am-thuc-mua-sam-giai-tri-phong-cach-trung-hoa.webp', 'Phối cảnh tổ hợp ẩm thực, mua sắm và giải trí']
     ]
-  },
-  {
-    root: document.querySelectorAll('.experience-chapter')[0],
-    images: [
-      ['assets/images/tien ich/vinhome-global-gate-bien-ho-lagoon-tien-ich.jpg', 'Phối cảnh Biển hồ Lagoon'],
-      ['assets/images/tien ich/cong-vien-rung-globe-ha-long-662-ha.webp', 'Phối cảnh Công viên Rừng Globe Hạ Long'],
-      ['assets/images/tien ich/cong-vien-cau-ca.webp', 'Phối cảnh Công viên Câu cá Rừng ngập mặn Wonder Mangrove']
-    ]
-  },
-  {
-    root: document.querySelectorAll('.experience-chapter')[1],
-    images: [
-      ['assets/images/tien ich/vinhomes-global-gate-golf.webp', 'Phối cảnh quần thể sân golf'],
-      ['assets/images/tien ich/nha-hat-va-san-khau-ngoai-troi.jpeg', 'Phối cảnh Wonder Theatre và sân khấu ngoài trời'],
-      ['assets/images/tien ich/vin-wonder-1.jpg', 'Phối cảnh VinWonders']
-    ]
-  },
-  {
-    root: document.querySelectorAll('.experience-chapter')[2],
-    images: [
-      ['assets/images/tien ich/cong-vien-suc-khoe-coco-oasis-6.3-ha.jpg', 'Phối cảnh không gian chăm sóc sức khỏe'],
-      ['assets/images/tien ich/cong-vien-song-vinh-binh-minh-1.jpg', 'Phối cảnh không gian sinh hoạt dành cho gia đình'],
-      ['assets/images/tien ich/khu-pho-thuong-mai-vincom-collection.webp', 'Phối cảnh khu phố thương mại Vincom Collection']
-    ]
   }
 ];
 
@@ -712,7 +688,7 @@ setupGallery({
 });
 
 const setupImageLightbox = () => {
-  const imageLinks = [...document.querySelectorAll('.batch-media a, .overview-image-link, .location-map-column a')].filter(link => /\.(jpe?g|png|webp|avif|gif)$/i.test(link.getAttribute('href') || ''));
+  const imageLinks = [...document.querySelectorAll('.batch-media a, .overview-image-link, .location-map-column a, .amenity-card-media')].filter(link => /\.(jpe?g|png|webp|avif|gif)$/i.test(link.getAttribute('href') || ''));
   if (!imageLinks.length) return;
   const lightbox = document.createElement('div');
   lightbox.className = 'image-lightbox';
@@ -911,39 +887,75 @@ if (productMenu) {
   });
 }
 
-/* Mobile carousel controls for the "Giá trị độc bản" cards. */
-(() => {
-  const grid = document.querySelector('.values .values-grid');
-  if (!grid) return;
-  const cards = [...grid.querySelectorAll(':scope > .value-card')];
-  if (cards.length < 2) return;
+/* Swipe-carousel controls (prev/next + dots), shared by the value cards and amenity cards. */
+const setupSwipeNav = (grid, cards, navClass = '') => {
+  if (!grid || cards.length < 2) return () => {};
   const nav = document.createElement('div');
-  nav.className = 'values-carousel-nav';
+  nav.className = `values-carousel-nav ${navClass}`.trim();
   nav.innerHTML = '<button type="button" class="vc-prev" aria-label="Thẻ trước"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5 8 12l7 7"/></svg></button><div class="vc-dots" aria-hidden="true">' + cards.map(() => '<span></span>').join('') + '</div><button type="button" class="vc-next" aria-label="Thẻ tiếp theo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>';
   grid.after(nav);
   const prev = nav.querySelector('.vc-prev');
   const next = nav.querySelector('.vc-next');
   const dots = [...nav.querySelectorAll('.vc-dots span')];
-  const current = () => {
-    const left = grid.scrollLeft;
-    let best = 0;
-    cards.forEach((card, i) => { if (Math.abs(card.offsetLeft - grid.offsetLeft - left - parseFloat(getComputedStyle(grid).paddingLeft)) < Math.abs(cards[best].offsetLeft - grid.offsetLeft - left - parseFloat(getComputedStyle(grid).paddingLeft))) best = i; });
-    return best;
-  };
+  const offset = card => card.offsetLeft - grid.offsetLeft - parseFloat(getComputedStyle(grid).paddingLeft);
+  const current = () => cards.reduce((best, card, i) => (Math.abs(offset(card) - grid.scrollLeft) < Math.abs(offset(cards[best]) - grid.scrollLeft) ? i : best), 0);
   const update = () => {
-    const i = grid.scrollLeft + grid.clientWidth >= grid.scrollWidth - 4 ? cards.length - 1 : current();
+    const atEnd = grid.scrollLeft + grid.clientWidth >= grid.scrollWidth - 4;
+    const i = atEnd ? cards.length - 1 : current();
     dots.forEach((d, n) => d.classList.toggle('is-active', n === i));
     prev.disabled = grid.scrollLeft <= 4;
-    next.disabled = grid.scrollLeft + grid.clientWidth >= grid.scrollWidth - 4;
+    next.disabled = atEnd;
   };
   const go = (dir) => {
     const target = cards[Math.max(0, Math.min(cards.length - 1, current() + dir))];
-    const pad = parseFloat(getComputedStyle(grid).paddingLeft);
-    grid.scrollTo({ left: target.offsetLeft - grid.offsetLeft - pad, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+    grid.scrollTo({ left: offset(target), behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
   };
   prev.addEventListener('click', () => go(-1));
   next.addEventListener('click', () => go(1));
   grid.addEventListener('scroll', () => requestAnimationFrame(update), { passive: true });
   window.addEventListener('resize', update);
   update();
+  return update;
+};
+
+(() => {
+  const grid = document.querySelector('.values .values-grid');
+  if (grid) setupSwipeNav(grid, [...grid.querySelectorAll(':scope > .value-card')]);
+})();
+
+/* Amenity explorer: one group visible at a time (tabs), cards swipe on small screens. */
+(() => {
+  const explorer = document.querySelector('.amenity-explorer');
+  if (!explorer) return;
+  const tabs = [...explorer.querySelectorAll('[role=tab]')];
+  const panels = tabs.map(tab => document.getElementById(tab.getAttribute('aria-controls')));
+  const updaters = panels.map(panel => {
+    const track = panel.querySelector('.amenity-track');
+    return setupSwipeNav(track, [...track.querySelectorAll('.amenity-card')], 'amenity-nav');
+  });
+  const select = (index, user = false, focus = false) => {
+    tabs.forEach((tab, i) => {
+      const active = i === index;
+      tab.setAttribute('aria-selected', String(active));
+      tab.tabIndex = active ? 0 : -1;
+      panels[i].hidden = !active;
+    });
+    panels[index].querySelector('.amenity-track').scrollLeft = 0;
+    updaters[index]();
+    if (!user) return;
+    const list = tabs[index].parentElement;
+    list.scrollTo({ left: tabs[index].offsetLeft - list.offsetLeft - 16, behavior: 'smooth' });
+    if (focus) tabs[index].focus();
+  };
+  tabs.forEach((tab, i) => {
+    tab.addEventListener('click', () => select(i, true));
+    tab.addEventListener('keydown', (event) => {
+      const keys = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 };
+      if (!(event.key in keys)) return;
+      event.preventDefault();
+      select((keys[event.key] + tabs.length) % tabs.length, true, true);
+    });
+  });
+  explorer.classList.add('is-tabbed');
+  select(0);
 })();
