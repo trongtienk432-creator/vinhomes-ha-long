@@ -712,7 +712,7 @@ setupGallery({
 });
 
 const setupImageLightbox = () => {
-  const imageLinks = [...document.querySelectorAll('.batch-media a, .overview-image-link, .location-map-column a, .amenity-card-media')].filter(link => /\.(jpe?g|png|webp|avif|gif)$/i.test(link.getAttribute('href') || ''));
+  const imageLinks = [...document.querySelectorAll('.batch-media a, .overview-image-link, .location-map-column a, .amenity-card-media, .lowrise-image')].filter(link => /\.(jpe?g|png|webp|avif|gif)$/i.test(link.getAttribute('href') || ''));
   if (!imageLinks.length) return;
   const lightbox = document.createElement('div');
   lightbox.className = 'image-lightbox';
